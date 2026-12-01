@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { addToList, getMediaDetails } from "@/app/actions";
 import { daysBetween, formatDay, formatDuration } from "@/lib/dates";
-import { STATUS_LABELS, tracksStart, TYPE_LABELS, type Status } from "@/lib/labels";
+import { STATUS_LABELS, TYPE_LABELS, type Status } from "@/lib/labels";
 import type { SearchResult } from "@/lib/sources/types";
 import { EpisodeList } from "./episode-list";
 import { Poster } from "./poster";
@@ -177,7 +177,7 @@ function AddSection({
   const tracked = data?.tracked ?? null;
   // Already-tracked titles show their history; the form opens on request.
   const [formOpen, setFormOpen] = useState(false);
-  // Null until picked: defaults depend on whether it's already on the list.
+  // Null until picked (then the default below applies).
   const [picked, setPicked] = useState<Status | null>(null);
   const [finishedAt, setFinishedAt] = useState(todayInput);
   const [allAchievements, setAllAchievements] = useState(false);
@@ -187,8 +187,12 @@ function AddSection({
 
   // Picking the status an open post already has would change nothing.
   const latestOpen = tracked?.current?.status ?? null;
-  const statusOptions = Object.entries(STATUS_LABELS).filter(([key]) => key !== latestOpen);
-  const status: Status = picked ?? (tracked ? "COMPLETED" : "PLANNING");
+  // Completed first, since it's the default.
+  const statusOptions = Object.entries(STATUS_LABELS)
+    .filter(([key]) => key !== latestOpen)
+    .sort(([a], [b]) => Number(b === "COMPLETED") - Number(a === "COMPLETED"));
+  // Completed is the default: logging something you finished is the usual case.
+  const status: Status = picked ?? "COMPLETED";
 
   const submit = (s: Status) =>
     startTransition(async () => {
@@ -330,7 +334,7 @@ function AddSection({
                   )}
                   <span className="font-medium">{formatDay(c.finishedAt)}</span>
                   {c.rating && <RatingDisplay value={c.rating} scale={ratingScale} />}
-                  {tracksStart(result.type) && c.startedAt && (
+                  {c.showDuration && c.startedAt && (
                     <span className="text-xs text-muted">
                       {formatDuration(daysBetween(c.startedAt, c.finishedAt))}
                     </span>

@@ -30,6 +30,7 @@ function fromRow(m: Media): MediaDetails {
     genres: parseJson<string[]>(m.genres, []),
     score: m.score,
     totalUnits: m.totalUnits,
+    runtime: m.runtime,
     facts: parseJson<MediaDetails["facts"]>(m.facts, []),
     creator: m.creator,
   };
@@ -43,6 +44,7 @@ async function save(d: MediaDetails) {
     year: d.year,
     overview: d.overview,
     totalUnits: d.totalUnits,
+    runtime: d.runtime ?? null,
     backdropUrl: d.backdropUrl,
     genres: JSON.stringify(d.genres),
     score: d.score,

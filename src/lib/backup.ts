@@ -54,6 +54,7 @@ export async function buildBackup(userId: string) {
       year: m.year,
       overview: m.overview,
       totalUnits: m.totalUnits,
+      runtime: m.runtime,
       chapters: m.chapters,
     })),
     entries: entries.map((e) => ({
@@ -201,6 +202,7 @@ export async function importBackup(
         year: int(m.year),
         overview: str(m.overview),
         totalUnits: int(m.totalUnits),
+        ...(int(m.runtime) !== null && { runtime: int(m.runtime) }),
         // Only when the file has them, so older exports don't clear them.
         ...(int(m.chapters) !== null && { chapters: int(m.chapters) }),
         ...(str(m.creator) && { creator: str(m.creator) }),

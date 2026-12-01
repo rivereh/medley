@@ -55,12 +55,15 @@ export function GridCard({
   completions,
   ratingScale,
   eager = false,
+  glow = true,
 }: {
   entry: EntryWithMedia;
   /** How many times the title has been completed. */
   completions: number;
   ratingScale: RatingScale;
   eager?: boolean;
+  /** The gold outline for 100% achievements (a setting). */
+  glow?: boolean;
 }) {
   const [showDetails, setShowDetails] = useState(false);
   const total = progressTotal(e.media);
@@ -78,7 +81,7 @@ export function GridCard({
       >
         <div
           className={`relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface shadow-md shadow-black/30 ring-1 transition duration-300 ease-out group-hover:-translate-y-1 group-hover:shadow-xl group-hover:shadow-black/50 group-focus-visible:ring-2 group-focus-visible:ring-accent ${
-            perfect ? "ring-amber-300/70" : "ring-white/10 group-hover:ring-white/25"
+            perfect && glow ? "ring-amber-300/70" : "ring-white/10 group-hover:ring-white/25"
           }`}
         >
           {isVideo ? (

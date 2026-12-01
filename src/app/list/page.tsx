@@ -510,6 +510,7 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
                   completions={totals.get(i.entry.mediaId) ?? 0}
                   ratingScale={user.ratingScale}
                   eager={n < EAGER_GRID}
+                  glow={user.achievementGlow}
                 />
               </li>
             ) : null,
@@ -526,6 +527,7 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
                   ratingScale={user.ratingScale}
                   time={times.hoverTimes.get(i.id)}
                   eager={n < EAGER_POSTS}
+                  glow={user.achievementGlow}
                 />
               ) : i.kind === "chapters" ? (
                 <ChapterCard post={i.reading} eager={n < EAGER_POSTS} />
@@ -536,6 +538,7 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
                   post={i.kind}
                   time={times.hoverTimes.get(i.id)}
                   eager={n < EAGER_POSTS}
+                  glow={user.achievementGlow}
                 />
               ) : (
                 <EpisodeCard log={i.log} watch={watchNumber.get(i.id)} eager={n < EAGER_POSTS} />

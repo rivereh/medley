@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DataTransfer } from "@/components/data-transfer";
 import { FeedTypesSetting } from "@/components/feed-types-setting";
+import { GlowSetting } from "@/components/glow-setting";
 import { RatingScaleSetting } from "@/components/rating-scale-setting";
 import { TimeZoneCheck } from "@/components/time-zone-check";
 import { UpdateStatus } from "@/components/update-notice";
@@ -30,6 +31,11 @@ async function Settings() {
           </p>
         </div>
         <RatingScaleSetting current={user.ratingScale} />
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
+        <h2 className="font-semibold">Appearance</h2>
+        <GlowSetting current={user.achievementGlow} />
       </section>
 
       <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">

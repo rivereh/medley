@@ -126,6 +126,7 @@ export async function getAnilistDetails(id: string): Promise<MediaDetails> {
     genres: m.genres ?? [],
     score: m.averageScore ?? null,
     totalUnits: m.episodes,
+    runtime: m.duration ?? null, // minutes per episode
     facts,
   };
 }

@@ -118,6 +118,8 @@ export async function getYoutubeDetails(id: string): Promise<MediaDetails> {
     genres: [],
     score: null,
     totalUnits: null,
+    // Whole minutes, rounded up so short videos still count.
+    runtime: page?.seconds ? Math.ceil(page.seconds / 60) : null,
     facts,
   };
 }

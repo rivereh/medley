@@ -51,6 +51,8 @@ model User {
   // values. Stored as hidden (not shown) so types added later start visible.
   hiddenListTypes String @default("")
   hiddenGridTypes String @default("")
+  // Gold glow on 100%-achievement game posts and cards.
+  achievementGlow Boolean @default(true)
   createdAt   DateTime    @default(now())
 
   entries   Entry[]
@@ -73,6 +75,7 @@ model Media {
   year       Int?
   overview   String?
   totalUnits Int? // episodes for shows/anime, pages for books (see chapters), null for movies/games
+  runtime    Int? // minutes: a movie's or video's length, a show's typical episode length
   updatedAt  DateTime    @updatedAt
 
   // Full details for the details modal, cached so it opens instantly.
@@ -108,6 +111,9 @@ model Entry {
   rating          Int? // 1-10
   progress        Int         @default(0) // episodes watched, chapters read, or hours played for games
   allAchievements Boolean     @default(false) // games only: 100% achievements
+  // Show "took N days" on the post. Null = the default for its type (games
+  // and books yes, others no). Needs both a start and a completion date.
+  showDuration    Boolean?
   notes           String?
   plannedAt       DateTime? // when it was added to planning; keeps the planning post after it moves on
   startedAt       DateTime?

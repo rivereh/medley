@@ -40,6 +40,14 @@ export function parseTypes(value: string | null | undefined): Type[] {
   return (value ?? "").split(",").filter(isType);
 }
 
+/**
+ * Whether a post shows "took N days": its own setting, else the default for
+ * its type (games and books). It also needs a start and a completion date.
+ */
+export function showsDuration(e: { showDuration: boolean | null; media: { type: Type } }) {
+  return e.showDuration ?? tracksStart(e.media.type);
+}
+
 export function isStatus(v: unknown): v is Status {
   return typeof v === "string" && v in STATUS_LABELS;
 }

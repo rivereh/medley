@@ -5,7 +5,7 @@ import { after } from "next/server";
 import type { MediaSource, MediaType, RatingScale } from "@/generated/prisma/enums";
 import { parseDay, postDate, toDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { isStatus, isType, progressTotal, type Status } from "@/lib/labels";
+import { isStatus, isType, progressTotal, showsDuration, type Status } from "@/lib/labels";
 import { getDetailsCached } from "@/lib/sources/cache";
 import { ensureEpisodeList, getEpisodeInfo, getEpisodeList } from "@/lib/sources/episodes";
 import { getCurrentUser } from "@/lib/user";
@@ -63,6 +63,7 @@ export async function getMediaDetails(ref: MediaRef) {
       startedAt: e.startedAt,
       rating: e.rating,
       allAchievements: e.allAchievements,
+      showDuration: showsDuration({ showDuration: e.showDuration, media: { type: ref.type } }),
     }));
   const tracked = latest
     ? {
@@ -236,6 +237,7 @@ export async function updateEntry(form: FormData) {
       plannedAt: plannedAtFor(entry, status),
       ...(status !== entry.status && { statusAt: today() }),
       allAchievements: entry.media.type === "GAME" && form.get("allAchievements") === "on",
+      ...(form.has("durationSetting") && { showDuration: form.get("showDuration") === "on" }),
     },
   });
 
@@ -276,6 +278,14 @@ export async function updateHiddenTypes(view: "list" | "grid", hidden: string[])
     where: { id: user.id },
     data: view === "list" ? { hiddenListTypes: value } : { hiddenGridTypes: value },
   });
+  revalidatePath("/list");
+  revalidatePath("/settings");
+}
+
+/** Turns the gold glow on 100%-achievement games on or off. */
+export async function updateAchievementGlow(on: boolean) {
+  const user = await getCurrentUser();
+  await db.user.update({ where: { id: user.id }, data: { achievementGlow: Boolean(on) } });
   revalidatePath("/list");
   revalidatePath("/settings");
 }

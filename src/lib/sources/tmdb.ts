@@ -21,6 +21,8 @@ type TmdbDetails = TmdbMultiResult & {
   genres?: { name: string }[];
   vote_average?: number;
   runtime?: number;
+  episode_run_time?: number[];
+  last_episode_to_air?: { runtime?: number | null } | null;
   number_of_episodes?: number;
   number_of_seasons?: number;
   status?: string;
@@ -96,6 +98,12 @@ export async function getTmdbDetails(type: "MOVIE" | "TV", id: string): Promise<
     genres: d.genres?.map((g) => g.name) ?? [],
     score: d.vote_average ? Math.round(d.vote_average * 10) : null,
     totalUnits: type === "TV" ? (d.number_of_episodes ?? null) : null,
+    // Shows: TMDB's typical episode length is often empty, so fall back to
+    // the latest episode's.
+    runtime:
+      type === "MOVIE"
+        ? d.runtime || null
+        : d.episode_run_time?.[0] || d.last_episode_to_air?.runtime || null,
     facts,
   };
 }

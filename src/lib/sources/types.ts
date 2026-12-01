@@ -16,6 +16,8 @@ export type MediaDetails = SearchResult & {
   score: number | null; // 0-100
   totalUnits: number | null; // episodes for shows/anime
   facts: { label: string; value: string }[];
+  /** Minutes: a movie's or video's length, or a show's typical episode length. */
+  runtime?: number | null;
   /** YouTube channel or book author(s), shown on posts and searchable on My list. */
   creator?: string | null;
 };

@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { removeEntry, removeExtraPost, updateEntry } from "@/app/actions";
 import type { Entry, Media } from "@/generated/prisma/client";
 import { daysBetween, formatDuration, postDate, toDayInput } from "@/lib/dates";
-import { hasProgress, STATUS_LABELS, tracksStart, TYPE_LABELS } from "@/lib/labels";
+import { hasProgress, showsDuration, STATUS_LABELS, TYPE_LABELS } from "@/lib/labels";
 import { DayText, TimestampText } from "./date-text";
 import { DetailsModal } from "./details-modal";
 import { Poster } from "./poster";
@@ -29,6 +29,7 @@ export function EntryCard({
   post = "entry",
   time,
   eager = false,
+  glow = true,
 }: {
   entry: EntryWithMedia;
   completion?: CompletionNumber;
@@ -37,6 +38,8 @@ export function EntryCard({
   time?: Date | null;
   /** Starts on screen: load its poster right away. */
   eager?: boolean;
+  /** The gold glow for 100% achievements (a setting). */
+  glow?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
@@ -59,7 +62,7 @@ export function EntryCard({
   return (
     <article
       className={`relative flex gap-4 rounded-lg p-3 transition ${
-        perfect
+        perfect && glow
           ? "bg-linear-to-br from-amber-400/50 via-yellow-600/20 to-surface shadow-[0_0_24px_-8px] shadow-amber-400/70 ring-1 ring-amber-300/70"
           : "bg-surface"
       } ${removing ? "opacity-50" : ""}`}
@@ -217,8 +220,8 @@ function Summary({
             #{completion.n}
           </span>
         )}
-        {/* Only games/books started from in progress have a start to measure from. */}
-        {e.status === "COMPLETED" && tracksStart(e.media.type) && e.startedAt && e.finishedAt && (
+        {/* Shown per the post's setting, when it has both dates to measure between. */}
+        {e.status === "COMPLETED" && showsDuration(e) && e.startedAt && e.finishedAt && (
           <span className="ml-2 text-xs font-normal text-muted">
             {formatDuration(daysBetween(e.startedAt, e.finishedAt))}
           </span>
@@ -342,6 +345,20 @@ function EditForm({
             🏆 100% achievements
           </label>
         )}
+        <label
+          className="flex items-center gap-2 pb-1 text-sm"
+          title="Shows “took N days” on the completed post. Needs Started and Completed dates."
+        >
+          {/* Marks that the form has this setting (an unticked box sends nothing). */}
+          <input type="hidden" name="durationSetting" value="1" />
+          <input
+            name="showDuration"
+            type="checkbox"
+            defaultChecked={showsDuration(e)}
+            className="size-4 accent-[var(--accent)]"
+          />
+          Show how long it took
+        </label>
       </div>
       <div className="flex justify-end gap-2">
         <button
