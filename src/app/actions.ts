@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import type { MediaSource, MediaType, RatingScale } from "@/generated/prisma/enums";
-import { parseDay, postDate, toDay, today } from "@/lib/dates";
+import { compareCompletions, parseDay, postDate, toDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
   isStatus,
@@ -65,11 +65,7 @@ export async function getMediaDetails(ref: MediaRef) {
   // Oldest first, numbered the same way as the #2, #3… on My list.
   const completions = entries
     .filter((e) => e.status === "COMPLETED" && e.finishedAt)
-    .sort(
-      (a, b) =>
-        a.finishedAt!.getTime() - b.finishedAt!.getTime() ||
-        a.createdAt.getTime() - b.createdAt.getTime(),
-    )
+    .sort(compareCompletions)
     .map((e, i) => ({
       id: e.id,
       n: i + 1,

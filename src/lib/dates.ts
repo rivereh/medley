@@ -84,3 +84,17 @@ export function toLocalTimeInput(d: Date | null | undefined) {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/**
+ * Order of completions of the same title, oldest first (so they're numbered
+ * #1, #2…): by completion day, then by the exact time when one was set,
+ * otherwise by when the post was created.
+ */
+export function compareCompletions(
+  a: { finishedAt: Date | null; completedAt: Date | null; createdAt: Date },
+  b: { finishedAt: Date | null; completedAt: Date | null; createdAt: Date },
+) {
+  const day = (a.finishedAt?.getTime() ?? 0) - (b.finishedAt?.getTime() ?? 0);
+  if (day) return day;
+  return (a.completedAt ?? a.createdAt).getTime() - (b.completedAt ?? b.createdAt).getTime();
+}

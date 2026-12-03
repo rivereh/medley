@@ -43,7 +43,7 @@ export function ResultCard({
       </button>
       {/* Beside the card's button, not inside it (buttons can't nest). Sits on
           the poster's bottom-right corner. */}
-      <div className="pointer-events-none absolute right-1.5 top-0 flex aspect-[2/3] w-[calc(100%-0.75rem)] items-end justify-end pb-1.5">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex aspect-[2/3] items-end justify-end p-1.5">
         <QuickAddButton result={result} className="pointer-events-auto" />
       </div>
       {open && <DetailsModal result={result} onClose={() => setOpen(false)} />}

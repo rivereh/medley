@@ -10,7 +10,7 @@ import { ListSearch } from "@/components/list-search";
 import { UrlSelect } from "@/components/url-select";
 import { type ListView, VIEW_COOKIE, ViewToggle } from "@/components/view-toggle";
 import type { ChapterLog, Entry, EpisodeLog, Media } from "@/generated/prisma/client";
-import { postDate, toDay } from "@/lib/dates";
+import { compareCompletions, postDate, toDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
   hasProgress,
@@ -409,11 +409,12 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
   // (oldest first), so rewatches/replays show as #2, #3…
   // (All completions, not just the shown titles': listing their ids in the
   // query breaks past SQLite's limit on query parameters.)
-  const allCompleted = await db.entry.findMany({
-    where: { userId: user.id, status: "COMPLETED" },
-    select: { id: true, mediaId: true },
-    orderBy: [{ finishedAt: "asc" }, { createdAt: "asc" }],
-  });
+  const allCompleted = (
+    await db.entry.findMany({
+      where: { userId: user.id, status: "COMPLETED" },
+      select: { id: true, mediaId: true, finishedAt: true, completedAt: true, createdAt: true },
+    })
+  ).sort(compareCompletions);
 
   // Number each episode post among all watches of that episode (oldest
   // first), so rewatching an episode shows as #2, #3…

@@ -6,7 +6,7 @@ import { removeEntry, removeExtraPost, updateEntry } from "@/app/actions";
 import type { Entry, Media } from "@/generated/prisma/client";
 import { daysBetween, formatDuration, postDate, toDayInput, toLocalTimeInput } from "@/lib/dates";
 import { hasProgress, showsDuration, STATUS_LABELS, TYPE_LABELS } from "@/lib/labels";
-import { DayText, TimestampText } from "./date-text";
+import { DayText } from "./date-text";
 import { DetailsModal } from "./details-modal";
 import { Poster } from "./poster";
 import { RatingDisplay, RatingField, type RatingScale } from "./rating";
@@ -133,9 +133,6 @@ export function EntryCard({
               <Summary entry={e} completion={completion} ratingScale={ratingScale} time={time} />
             )}
             <div className="mt-auto flex items-center justify-end gap-3 pt-1 text-xs text-muted">
-              <span>
-                Added <TimestampText date={e.createdAt} />
-              </span>
               <button
                 type="button"
                 onClick={() => setEditing(true)}

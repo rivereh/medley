@@ -112,9 +112,6 @@ export function EpisodeCard({
               </p>
             </div>
             <div className="mt-auto flex items-center justify-end gap-3 pt-1 text-xs text-muted">
-              <span>
-                Added <TimestampText date={log.createdAt} />
-              </span>
               <button
                 type="button"
                 onClick={() => setEditing(true)}

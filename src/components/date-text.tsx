@@ -22,7 +22,7 @@ function useInBrowser() {
 
 /**
  * A calendar day (startedAt, finishedAt, …). Hovering shows the time it was
- * logged, when we know it; backdated days have no time.
+ * logged, when we know it; backdated days have no time, so just the date.
  */
 export function DayText({ day, time }: { day: Date; time?: Date | null }) {
   const inBrowser = useInBrowser();
@@ -30,7 +30,7 @@ export function DayText({ day, time }: { day: Date; time?: Date | null }) {
     <span
       // Remounting replaces the server's text, which hydration would keep.
       key={inBrowser ? "browser" : "server"}
-      title={time ? formatDateTime(time) : `${formatDay(day)} (no time recorded)`}
+      title={time ? formatDateTime(time) : formatDay(day)}
       className={hoverClass}
       suppressHydrationWarning
     >

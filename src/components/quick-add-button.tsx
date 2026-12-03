@@ -60,7 +60,7 @@ export function QuickAddButton({
             : "bg-black/70 text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-accent hover:text-black"
       } ${pending ? "opacity-60" : ""} ${className}`}
     >
-      {pending ? "…" : state === "done" ? "Added" : state === "failed" ? "Retry" : "Add"}
+      {pending ? "…" : state === "done" ? "Added" : state === "failed" ? "Retry" : "Quick Add"}
     </button>
   );
 }

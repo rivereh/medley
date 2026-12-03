@@ -1,4 +1,5 @@
 import "server-only";
+import { toLocalDayInput } from "@/lib/dates";
 import type { MediaDetails, SearchResult } from "./types";
 
 const API = "https://api.themoviedb.org/3";
@@ -52,8 +53,15 @@ export async function searchTmdb(query: string): Promise<SearchResult[]> {
     `/search/multi?query=${encodeURIComponent(query)}&include_adult=false`,
   );
 
+  // Films that haven't come out yet (or have no release date: announced ones)
+  // are left out. Dates are "YYYY-MM-DD", so they compare as strings.
+  const today = toLocalDayInput(new Date());
+  const released = (r: TmdbMultiResult) =>
+    r.media_type !== "movie" || (Boolean(r.release_date) && r.release_date! <= today);
+
   return data.results
     .filter((r) => r.media_type === "movie" || r.media_type === "tv")
+    .filter(released)
     .map((r) => ({
       source: "TMDB",
       externalId: String(r.id),
