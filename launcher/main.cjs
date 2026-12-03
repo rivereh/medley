@@ -134,7 +134,14 @@ async function main() {
   }
 
   const config = loadConfig();
-  for (const key of ["TMDB_READ_TOKEN", "TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"]) {
+  for (const key of [
+    "TMDB_READ_TOKEN",
+    "TWITCH_CLIENT_ID",
+    "TWITCH_CLIENT_SECRET",
+    "MEDLEY_UPDATE_CHECK",
+    // Set to 1 to choose a new admin password at /admin (then remove it).
+    "MEDLEY_RESET_ADMIN",
+  ]) {
     if (config[key]) process.env[key] = config[key];
   }
   const port = Number(config.PORT) || 3000;

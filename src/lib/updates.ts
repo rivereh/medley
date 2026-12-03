@@ -10,7 +10,7 @@ const RETRY_FAILED_MS = 60 * 60 * 1000;
 export const CURRENT_VERSION = process.env.MEDLEY_VERSION ?? "0.0.0";
 
 /** How this copy was installed, for the update instructions. */
-export const INSTALL = process.env.MEDLEY_DOCKER ? "docker" : "windows";
+export const INSTALL = process.env.MEDLEY_DOCKER ? "docker" : "source";
 
 export type UpdateInfo = {
   current: string;

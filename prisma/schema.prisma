@@ -42,9 +42,12 @@ enum RatingScale {
   FIVE_STARS
 }
 
+// A profile: each has its own list, posts and settings. (Title details and
+// episode lists in Media are shared.) Switched from the header; managed in /admin.
 model User {
   id          String      @id @default(cuid())
-  username    String      @unique
+  username    String      @unique // the profile's name
+  color       String      @default("#00c030") // avatar colour in the profile menu
   avatarUrl   String?
   ratingScale RatingScale @default(FIVE_STARS)
   // Media types hidden from My list, per view: comma-separated MediaType
@@ -206,6 +209,15 @@ model Activity {
   entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// App-wide settings: one row (id 1).
+model AppConfig {
+  id                Int     @id @default(1)
+  // scrypt hash of the admin password ("salt:hash", hex); null until set up.
+  adminPasswordHash String?
+  // Signs admin session cookies. Changing it signs everyone out of /admin.
+  sessionSecret     String
 }
 
 model Follow {

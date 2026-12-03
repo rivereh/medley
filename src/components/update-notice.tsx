@@ -61,9 +61,10 @@ export function UpdateStatus() {
             </p>
           ) : (
             <p className="text-muted">
-              Download the new Medley.zip, close Medley, and replace <code>Medley.exe</code> and the{" "}
-              <code>app</code> folder. Keep <code>data</code> and <code>config.env</code>; the
-              database updates itself on start.
+              Get the new code with <code className="rounded bg-background px-1">git pull</code>, then
+              run <code className="rounded bg-background px-1">npm install</code> and{" "}
+              <code className="rounded bg-background px-1">npx prisma migrate dev</code>, and restart
+              Medley.
             </p>
           )}
           {info.url && (

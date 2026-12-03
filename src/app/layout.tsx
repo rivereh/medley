@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { HeaderSearch } from "@/components/header-search";
+import { ProfileMenu } from "@/components/profile-menu";
 import { UpdateNotice } from "@/components/update-notice";
 import { CATEGORIES } from "@/lib/sources";
 import "./globals.css";
@@ -45,13 +47,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/settings" className="text-sm text-muted hover:text-foreground">
               Settings
             </Link>
-            {/* Right side: update notice (when there is one) and search. On
-                phones the search gets its own row below the links. */}
+            {/* Right side: update notice (when there is one), search and the
+                profile menu. On phones they get their own row below the links. */}
             <div className="flex w-full items-center gap-3 self-center sm:ml-auto sm:w-auto">
               <UpdateNotice />
               <HeaderSearch
                 categories={Object.entries(CATEGORIES).map(([key, c]) => ({ key, label: c.label }))}
               />
+              <Suspense fallback={<span className="size-8 shrink-0 rounded-full bg-surface" />}>
+                <ProfileMenu />
+              </Suspense>
             </div>
           </nav>
         </header>
