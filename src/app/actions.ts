@@ -5,7 +5,14 @@ import { after } from "next/server";
 import type { MediaSource, MediaType, RatingScale } from "@/generated/prisma/enums";
 import { parseDay, postDate, toDay, today } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { isStatus, isType, progressTotal, showsDuration, type Status } from "@/lib/labels";
+import {
+  isStatus,
+  isType,
+  progressTotal,
+  showsDuration,
+  type Status,
+  TYPE_LABELS,
+} from "@/lib/labels";
 import { getDetailsCached } from "@/lib/sources/cache";
 import { ensureEpisodeList, getEpisodeInfo, getEpisodeList } from "@/lib/sources/episodes";
 import { getCurrentUser } from "@/lib/user";
@@ -27,6 +34,13 @@ function plannedAtFor(
 ) {
   const since = e.plannedAt ?? (e.status === "PLANNING" ? (e.statusAt ?? toDay(e.createdAt)) : null);
   return since ?? (status === "PLANNING" ? today() : null);
+}
+
+/** An ISO timestamp from a form, or null for empty or invalid. */
+function completedAtFrom(value: string | null) {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function revalidateAll() {
@@ -119,6 +133,8 @@ export async function addToList(
   ref: MediaRef & {
     status?: Status;
     finishedAt?: string | null;
+    /** The exact moment it was completed (ISO), when the user set a time. */
+    completedAt?: string | null;
     allAchievements?: boolean;
   },
 ) {
@@ -138,6 +154,8 @@ export async function addToList(
   const completed = status === "COMPLETED";
   const finishedAt = completed ? (parseDay(ref.finishedAt) ?? today()) : null;
   const allAchievements = completed && media.type === "GAME" && Boolean(ref.allAchievements);
+  const exact = completed && ref.completedAt ? new Date(ref.completedAt) : null;
+  const completedAt = exact && !Number.isNaN(exact.getTime()) ? exact : null;
 
   const open = await db.entry.findFirst({
     where: {
@@ -155,6 +173,7 @@ export async function addToList(
       data: {
         status,
         finishedAt,
+        completedAt,
         allAchievements,
         progress: completed ? (progressTotal(media) ?? open.progress) : open.progress,
         startedAt: open.startedAt ?? (status === "IN_PROGRESS" ? today() : null),
@@ -178,6 +197,7 @@ export async function addToList(
       // A start date is only implied when they're starting it now.
       startedAt: status === "IN_PROGRESS" ? today() : null,
       finishedAt,
+      completedAt,
       plannedAt: status === "PLANNING" ? today() : null,
       statusAt: today(),
       allAchievements,
@@ -238,6 +258,8 @@ export async function updateEntry(form: FormData) {
       ...(status !== entry.status && { statusAt: today() }),
       allAchievements: entry.media.type === "GAME" && form.get("allAchievements") === "on",
       ...(form.has("durationSetting") && { showDuration: form.get("showDuration") === "on" }),
+      // Exact completion time from the edit form ("" clears it).
+      ...(form.has("completedAt") && { completedAt: completedAtFrom(str(form, "completedAt")) }),
     },
   });
 
@@ -267,6 +289,24 @@ export async function removeExtraPost(id: string, kind: "planned" | "started") {
     data: kind === "planned" ? { plannedAt: null } : { startedAt: null },
   });
   revalidateAll();
+}
+
+/**
+ * Media types turned off for this profile (not searched or shown), and
+ * whether completed posts of those types still show on My list.
+ */
+export async function updateDisabledTypes(disabled: string[], keepCompleted: boolean) {
+  const user = await getCurrentUser();
+  const types = [...new Set(disabled.filter(isType))];
+  if (types.length >= Object.keys(TYPE_LABELS).length) {
+    return { error: "Keep at least one type turned on." };
+  }
+  await db.user.update({
+    where: { id: user.id },
+    data: { disabledTypes: types.join(","), keepDisabledCompleted: Boolean(keepCompleted) },
+  });
+  revalidatePath("/", "layout");
+  return {};
 }
 
 /** Which media types My list hides, for the list or the grid view. */

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { TYPE_LABELS } from "@/lib/labels";
 import type { SearchResult } from "@/lib/sources/types";
 import { DetailsModal } from "./details-modal";
+import { QuickAddButton } from "./quick-add-button";
 
 // Searching starts once typing pauses this long, and only from this many
 // characters: typing "dune" sends one search, not four.
@@ -131,11 +132,14 @@ export function HeaderSearch({ categories }: { categories: Section[] }) {
                 ) : (
                   <ul>
                     {state.results.map((r) => (
-                      <li key={`${r.source}:${r.externalId}`}>
+                      <li
+                        key={`${r.source}:${r.externalId}`}
+                        className="flex items-center gap-1 rounded-lg pr-1.5 hover:bg-white/5"
+                      >
                         <button
                           type="button"
                           onClick={() => pick(r)}
-                          className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-white/5"
+                          className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1.5 text-left"
                         >
                           <span className="relative h-12 w-8 shrink-0 overflow-hidden rounded bg-background">
                             {r.posterUrl && (
@@ -151,6 +155,7 @@ export function HeaderSearch({ categories }: { categories: Section[] }) {
                             </span>
                           </span>
                         </button>
+                        <QuickAddButton result={r} />
                       </li>
                     ))}
                   </ul>

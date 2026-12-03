@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { CATEGORIES, type Category, type SearchResult } from "@/lib/sources";
+import { parseTypes } from "@/lib/labels";
+import { CATEGORIES, type Category, categoryEnabled, type SearchResult } from "@/lib/sources";
 import { searchCached } from "@/lib/sources/search-cache";
 import { parseVideoId } from "@/lib/sources/youtube";
 import { getCurrentUser } from "@/lib/user";
@@ -20,13 +21,28 @@ export async function GET(request: Request) {
   const query = (url.searchParams.get("q") ?? "").trim();
   const source = url.searchParams.get("source") ?? "";
   if (query.length < 2) return Response.json({ results: [] });
+  const user = await getCurrentUser();
+  // Types turned off in Settings aren't searched or shown.
+  const disabled = parseTypes(user.disabledTypes);
 
   if (source === "library") {
-    const user = await getCurrentUser();
     const media = await db.media.findMany({
       where: {
+        // On the list, and of a turned-on type (or kept: a completed one).
         entries: { some: { userId: user.id } },
         OR: [{ title: { contains: query } }, { creator: { contains: query } }],
+        AND: disabled.length
+          ? [
+              {
+                OR: [
+                  { type: { notIn: disabled } },
+                  ...(user.keepDisabledCompleted
+                    ? [{ entries: { some: { userId: user.id, status: "COMPLETED" as const } } }]
+                    : []),
+                ],
+              },
+            ]
+          : [],
       },
       orderBy: { updatedAt: "desc" },
       take: LIBRARY_LIMIT,
@@ -45,12 +61,15 @@ export async function GET(request: Request) {
 
   if (!(source in CATEGORIES)) return Response.json({ error: "Unknown source" }, { status: 400 });
   const category = source as Category;
-  // Without a key there's nothing to ask; YouTube only understands pasted links.
+  // Turned off, or without a key: nothing to ask. YouTube only understands pasted links.
+  if (!categoryEnabled(category, disabled)) return Response.json({ results: [] });
   if (!CATEGORIES[category].isConfigured()) return Response.json({ results: [] });
   if (category === "videos" && !parseVideoId(query)) return Response.json({ results: [] });
 
   try {
-    const results = (await searchCached(category, query)).slice(0, LIMIT);
+    const results = (await searchCached(category, query))
+      .filter((r) => !disabled.includes(r.type))
+      .slice(0, LIMIT);
     return Response.json({ results });
   } catch (err) {
     console.error(err);

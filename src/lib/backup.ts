@@ -42,6 +42,8 @@ export async function buildBackup(userId: string) {
       ratingScale: user.ratingScale,
       hiddenListTypes: user.hiddenListTypes,
       hiddenGridTypes: user.hiddenGridTypes,
+      disabledTypes: user.disabledTypes,
+      keepDisabledCompleted: user.keepDisabledCompleted,
     },
     media: [...media.entries()].map(([key, m]) => ({
       key,
@@ -68,6 +70,7 @@ export async function buildBackup(userId: string) {
       plannedAt: e.plannedAt,
       startedAt: e.startedAt,
       finishedAt: e.finishedAt,
+      completedAt: e.completedAt,
       statusAt: e.statusAt,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
@@ -170,6 +173,19 @@ export async function importBackup(
         data: { ratingScale: scale as (typeof SCALES)[number] },
       });
     }
+    // Turned-off types (older exports don't have these).
+    if (isObj(data.settings)) {
+      const { disabledTypes, keepDisabledCompleted } = data.settings;
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(typeof disabledTypes === "string" && {
+            disabledTypes: parseTypes(disabledTypes).join(","),
+          }),
+          ...(typeof keepDisabledCompleted === "boolean" && { keepDisabledCompleted }),
+        },
+      });
+    }
     // Which types My list hides (older exports don't have these).
     if (isObj(data.settings)) {
       const { hiddenListTypes, hiddenGridTypes } = data.settings;
@@ -230,6 +246,7 @@ export async function importBackup(
         plannedAt: date(e.plannedAt),
         startedAt: date(e.startedAt),
         finishedAt: date(e.finishedAt),
+        completedAt: date(e.completedAt),
         statusAt: date(e.statusAt),
         createdAt: date(e.createdAt) ?? new Date(),
         updatedAt: date(e.updatedAt) ?? new Date(),

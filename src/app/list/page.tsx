@@ -19,6 +19,7 @@ import {
   parseTypes,
   STATUS_LABELS,
   tracksStart,
+  type Type,
   TYPE_LABELS,
 } from "@/lib/labels";
 import { getCurrentUser } from "@/lib/user";
@@ -213,12 +214,19 @@ function compare(sort: SortKey, a: Item, b: Item, times: PostTimes) {
  * Entries created with a status log "added" instead.
  */
 async function getPostTimes(userId: string, items: Item[]) {
-  const posts = items.flatMap((i) => {
+  type Post = { id: string; entryId: string; status: string; day: Date | null; exact: Date | null };
+  const posts = items.flatMap((i): Post[] => {
     if (i.kind === "episode" || i.kind === "chapters") return [];
     const e = i.entry;
-    if (i.kind === "planned") return [{ id: i.id, entryId: e.id, status: "PLANNING", day: e.plannedAt }];
-    if (i.kind === "started") return [{ id: i.id, entryId: e.id, status: "IN_PROGRESS", day: e.startedAt }];
-    return [{ id: i.id, entryId: e.id, status: e.status, day: postDate(e) }];
+    if (i.kind === "planned") {
+      return [{ id: i.id, entryId: e.id, status: "PLANNING", day: e.plannedAt, exact: null }];
+    }
+    if (i.kind === "started") {
+      return [{ id: i.id, entryId: e.id, status: "IN_PROGRESS", day: e.startedAt, exact: null }];
+    }
+    // A completion time the user set beats the time it was logged.
+    const exact = e.status === "COMPLETED" ? e.completedAt : null;
+    return [{ id: i.id, entryId: e.id, status: e.status, day: postDate(e), exact }];
   });
   // All of the user's status changes, matched up below. (Listing the entry
   // ids in the query instead breaks past SQLite's limit on query parameters.)
@@ -244,6 +252,10 @@ async function getPostTimes(userId: string, items: Item[]) {
     const logged = find(forEntry);
     if (logged) loggedAt.set(p.id, logged.createdAt);
 
+    if (p.exact) {
+      hoverTimes.set(p.id, p.exact);
+      continue;
+    }
     if (!p.day) continue;
     const sameDay = find(
       forEntry.filter((a) => toDay(a.createdAt).getTime() === p.day!.getTime()),
@@ -312,7 +324,7 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
   const showsInProgress = !type || hasProgress(type);
 
   // Everything is loaded once; the tabs and counts are worked out from it.
-  const [entries, episodes, chapterLogs, inProgress] = await Promise.all([
+  const [allEntries, allEpisodes, allChapterLogs, allInProgress] = await Promise.all([
     db.entry.findMany({ where: { userId: user.id, ...mediaFilter }, include: { media: true } }),
     db.episodeLog.findMany({ where: { userId: user.id, ...mediaFilter }, include: { media: true } }),
     db.chapterLog.findMany({ where: { userId: user.id, ...mediaFilter }, include: { media: true } }),
@@ -328,6 +340,17 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
         })
       : [],
   ]);
+
+  // Types turned off in Settings don't show at all, except (optionally)
+  // completed posts the user already had.
+  const disabled = parseTypes(user.disabledTypes);
+  const off = (t: Type) => disabled.includes(t);
+  const entries = allEntries.filter(
+    (e) => !off(e.media.type) || (user.keepDisabledCompleted && e.status === "COMPLETED"),
+  );
+  const episodes = allEpisodes.filter((l) => !off(l.media.type));
+  const chapterLogs = allChapterLogs.filter((l) => !off(l.media.type));
+  const inProgress = allInProgress.filter((e) => !off(e.media.type));
 
   const countBy: Record<string, number> = {};
   for (const e of entries) countBy[e.status] = (countBy[e.status] ?? 0) + 1;
@@ -458,7 +481,10 @@ async function Entries({ searchParams }: { searchParams: PageProps<"/list">["sea
               value={type ?? "all"}
               options={[
                 { value: "all", label: "All types" },
-                ...Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label })),
+                // Turned-off types only if some of their posts are still shown.
+                ...(Object.entries(TYPE_LABELS) as [Type, string][])
+                  .filter(([t]) => !off(t) || entries.some((e) => e.media.type === t))
+                  .map(([value, label]) => ({ value, label })),
               ]}
             />
             <UrlSelect

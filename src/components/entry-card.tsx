@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { removeEntry, removeExtraPost, updateEntry } from "@/app/actions";
 import type { Entry, Media } from "@/generated/prisma/client";
-import { daysBetween, formatDuration, postDate, toDayInput } from "@/lib/dates";
+import { daysBetween, formatDuration, postDate, toDayInput, toLocalTimeInput } from "@/lib/dates";
 import { hasProgress, showsDuration, STATUS_LABELS, TYPE_LABELS } from "@/lib/labels";
 import { DayText, TimestampText } from "./date-text";
 import { DetailsModal } from "./details-modal";
@@ -259,6 +259,12 @@ function EditForm({
   return (
     <form
       action={async (form) => {
+        // The completion time is read here, in the browser, so it's the
+        // user's clock; the server gets an exact moment (or "" to clear it).
+        const day = String(form.get("finishedAt") ?? "");
+        const time = String(form.get("completedTime") ?? "");
+        form.set("completedAt", day && time ? new Date(`${day}T${time}`).toISOString() : "");
+        form.delete("completedTime");
         await updateEntry(form);
         onDone();
       }}
@@ -331,6 +337,15 @@ function EditForm({
             name="finishedAt"
             type="date"
             defaultValue={toDayInput(e.finishedAt)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Time">
+          <input
+            name="completedTime"
+            type="time"
+            defaultValue={toLocalTimeInput(e.completedAt)}
+            title="Optional. Leave empty to use the time it was logged."
             className={inputClass}
           />
         </Field>

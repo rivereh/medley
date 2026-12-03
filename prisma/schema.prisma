@@ -56,6 +56,11 @@ model User {
   hiddenGridTypes String @default("")
   // Gold glow on 100%-achievement game posts and cards.
   achievementGlow Boolean @default(true)
+  // Media types turned off for this profile: not searched (so no API key is
+  // needed) and not shown. Comma-separated MediaType values.
+  disabledTypes   String  @default("")
+  // Still show completed posts of turned-off types on My list.
+  keepDisabledCompleted Boolean @default(true)
   createdAt   DateTime    @default(now())
 
   entries   Entry[]
@@ -121,6 +126,9 @@ model Entry {
   plannedAt       DateTime? // when it was added to planning; keeps the planning post after it moves on
   startedAt       DateTime?
   finishedAt      DateTime?
+  // The exact moment of completion, when the user set a time. Otherwise the
+  // time comes from when it was logged (the activity log).
+  completedAt     DateTime?
   // Day the current status was set; dates planning / paused / dropped posts.
   // Null on older entries, which fall back to createdAt.
   statusAt        DateTime?

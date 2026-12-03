@@ -5,6 +5,7 @@ import { STATUS_LABELS, TYPE_LABELS, type Status } from "@/lib/labels";
 import type { SearchResult } from "@/lib/sources/types";
 import { DetailsModal } from "./details-modal";
 import { Poster } from "./poster";
+import { QuickAddButton } from "./quick-add-button";
 
 export function ResultCard({
   result,
@@ -18,7 +19,7 @@ export function ResultCard({
   const [open, setOpen] = useState(false);
 
   return (
-    <>
+    <div className="relative">
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -40,7 +41,12 @@ export function ResultCard({
           </p>
         </div>
       </button>
+      {/* Beside the card's button, not inside it (buttons can't nest). Sits on
+          the poster's bottom-right corner. */}
+      <div className="pointer-events-none absolute right-1.5 top-0 flex aspect-[2/3] w-[calc(100%-0.75rem)] items-end justify-end pb-1.5">
+        <QuickAddButton result={result} className="pointer-events-auto" />
+      </div>
       {open && <DetailsModal result={result} onClose={() => setOpen(false)} />}
-    </>
+    </div>
   );
 }

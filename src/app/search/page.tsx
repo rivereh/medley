@@ -3,7 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ResultCard } from "@/components/result-card";
 import { db } from "@/lib/db";
-import { CATEGORIES, type Category } from "@/lib/sources";
+import { parseTypes } from "@/lib/labels";
+import { CATEGORIES, type Category, categoryEnabled } from "@/lib/sources";
 import { searchCached } from "@/lib/sources/search-cache";
 import { getCurrentUser } from "@/lib/user";
 
@@ -31,8 +32,12 @@ async function SearchBody({
 }) {
   const { q, cat } = await searchParams;
   const query = typeof q === "string" ? q.trim() : "";
-  const active = CATEGORY_KEYS.find((k) => k === cat) ?? null;
-  const shown = active ? [active] : CATEGORY_KEYS;
+  // Sources for types turned off in Settings aren't searched (or shown as tabs).
+  const user = await getCurrentUser();
+  const disabled = parseTypes(user.disabledTypes);
+  const categories = CATEGORY_KEYS.filter((c) => categoryEnabled(c, disabled));
+  const active = categories.find((k) => k === cat) ?? null;
+  const shown = active ? [active] : categories;
 
   const tabHref = (c: Category | null) => {
     const params = new URLSearchParams();
@@ -57,7 +62,7 @@ async function SearchBody({
 
       <nav className="flex flex-wrap gap-2 text-sm">
         <Tab href={tabHref(null)} active={!active} label="All" />
-        {CATEGORY_KEYS.map((c) => (
+        {categories.map((c) => (
           <Tab key={c} href={tabHref(c)} active={active === c} label={CATEGORIES[c].label} />
         ))}
       </nav>
@@ -107,9 +112,15 @@ async function ResultsSection({
   const { emptyHint } = CATEGORIES[category] as { emptyHint?: string };
   if (!isConfigured()) return <p className="text-sm text-muted">{setupHint} to enable this.</p>;
 
+  // Movies & TV share a source: drop results of a type that's turned off.
+  const user = await getCurrentUser();
+  const disabled = parseTypes(user.disabledTypes);
+
   let results;
   try {
-    results = (await searchCached(category, query)).slice(0, limit);
+    results = (await searchCached(category, query))
+      .filter((r) => !disabled.includes(r.type))
+      .slice(0, limit);
   } catch (err) {
     console.error(err);
     return <p className="text-sm text-red-400">Search failed. Check the server logs.</p>;
@@ -117,7 +128,6 @@ async function ResultsSection({
   if (results.length === 0) return <p className="text-sm text-muted">{emptyHint ?? "No results."}</p>;
 
   // Which of these results are already on the user's list?
-  const user = await getCurrentUser();
   const tracked = await db.entry.findMany({
     where: {
       userId: user.id,

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { DataTransfer } from "@/components/data-transfer";
 import { FeedTypesSetting } from "@/components/feed-types-setting";
 import { GlowSetting } from "@/components/glow-setting";
+import { MediaTypesSetting } from "@/components/media-types-setting";
 import { RatingScaleSetting } from "@/components/rating-scale-setting";
 import { TimeZoneCheck } from "@/components/time-zone-check";
 import { UpdateStatus } from "@/components/update-notice";
@@ -50,6 +51,20 @@ async function Settings() {
 
       <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
         <div>
+          <h2 className="font-semibold">Media types</h2>
+          <p className="text-sm text-muted">
+            Turn off what you don’t track. Turned-off types aren’t searched (so their API keys
+            aren’t needed) or shown anywhere for this profile.
+          </p>
+        </div>
+        <MediaTypesSetting
+          disabled={parseTypes(user.disabledTypes)}
+          keepCompleted={user.keepDisabledCompleted}
+        />
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">
+        <div>
           <h2 className="font-semibold">Rating format</h2>
           <p className="text-sm text-muted">
             How ratings are shown and entered. Switching never changes your existing ratings.
@@ -74,6 +89,7 @@ async function Settings() {
         <FeedTypesSetting
           hiddenList={parseTypes(user.hiddenListTypes)}
           hiddenGrid={parseTypes(user.hiddenGridTypes)}
+          disabled={parseTypes(user.disabledTypes)}
         />
       </section>
 

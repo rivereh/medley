@@ -12,9 +12,12 @@ const TYPES = Object.keys(TYPE_LABELS) as Type[];
 export function FeedTypesSetting({
   hiddenList,
   hiddenGrid,
+  disabled,
 }: {
   hiddenList: Type[];
   hiddenGrid: Type[];
+  /** Types turned off entirely (Media types setting): not listed here. */
+  disabled: Type[];
 }) {
   const [hidden, setHidden] = useState<Record<View, Type[]>>({
     list: hiddenList,
@@ -44,7 +47,7 @@ export function FeedTypesSetting({
           </tr>
         </thead>
         <tbody>
-          {TYPES.map((type) => (
+          {TYPES.filter((t) => !disabled.includes(t)).map((type) => (
             <tr key={type} className="border-t border-white/5">
               <td className="py-1.5">{TYPE_LABELS[type]}</td>
               {(["list", "grid"] as const).map((view) => (

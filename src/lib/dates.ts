@@ -77,3 +77,10 @@ export function formatDateTime(d: Date) {
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   return `${formatTimestamp(d)} at ${time}`;
 }
+
+/** A timestamp's local time of day for <input type="time">: "20:15", or "" for none. */
+export function toLocalTimeInput(d: Date | null | undefined) {
+  if (!d) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

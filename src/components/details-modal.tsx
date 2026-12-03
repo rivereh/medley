@@ -180,6 +180,8 @@ function AddSection({
   // Null until picked (then the default below applies).
   const [picked, setPicked] = useState<Status | null>(null);
   const [finishedAt, setFinishedAt] = useState(todayInput);
+  // Optional exact time; empty means "when it was logged", as before.
+  const [finishedTime, setFinishedTime] = useState("");
   const [allAchievements, setAllAchievements] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -206,40 +208,73 @@ function AddSection({
           externalId: result.externalId,
           status: s,
           finishedAt: completed ? finishedAt : null,
+          // Read as local time here in the browser, so it's the user's clock.
+          completedAt:
+            completed && finishedAt && finishedTime
+              ? new Date(`${finishedAt}T${finishedTime}`).toISOString()
+              : null,
           allAchievements: completed && allAchievements,
         });
         setJustSaved(true);
         setFormOpen(false);
         setPicked(null);
+        setFinishedTime("");
         onSaved();
       } catch {
         setFailed(true);
       }
     });
 
-  const completionFields = (
-    <>
-      <label className="flex flex-col gap-1 text-xs text-muted">
-        Completed on
-        <input
-          type="date"
-          value={finishedAt}
-          onChange={(e) => setFinishedAt(e.target.value)}
-          className="rounded bg-surface px-2 py-1 text-sm text-foreground [color-scheme:dark]"
-        />
-      </label>
-      {isGame && (
-        <label className="flex items-center gap-2 pb-1.5 text-sm">
-          <input
-            type="checkbox"
-            checked={allAchievements}
-            onChange={(e) => setAllAchievements(e.target.checked)}
-            className="size-4 accent-amber-400"
-          />
-          🏆 100% achievements
-        </label>
-      )}
-    </>
+  const dateField = (
+    <label className="flex flex-col gap-1 text-xs text-muted">
+      Completed on
+      <input
+        type="date"
+        value={finishedAt}
+        onChange={(e) => setFinishedAt(e.target.value)}
+        className="rounded bg-surface px-2 py-1 text-sm text-foreground [color-scheme:dark]"
+      />
+    </label>
+  );
+  const timeField = (
+    <label className="flex flex-col gap-1 text-xs text-muted">
+      Time (optional)
+      <input
+        type="time"
+        value={finishedTime}
+        onChange={(e) => setFinishedTime(e.target.value)}
+        title="Leave empty to use the time you log it"
+        className="rounded bg-surface px-2 py-1 text-sm text-foreground [color-scheme:dark]"
+      />
+    </label>
+  );
+  const achievementsField = isGame && (
+    <label className="flex items-center gap-2 pb-1.5 text-sm">
+      <input
+        type="checkbox"
+        checked={allAchievements}
+        onChange={(e) => setAllAchievements(e.target.checked)}
+        className="size-4 accent-amber-400"
+      />
+      🏆 100% achievements
+    </label>
+  );
+  const completing = status === "COMPLETED";
+
+  /**
+   * Status, date and the buttons along the top; the optional time on its own
+   * row, right under the date.
+   */
+  const formGrid = (actions: React.ReactNode, className: string) => (
+    <div className={`grid grid-cols-[auto_auto_1fr] items-end gap-x-3 gap-y-2 ${className}`}>
+      {statusSelect}
+      {completing ? dateField : <span />}
+      <div className="flex flex-wrap items-end gap-3">
+        {completing && achievementsField}
+        {actions}
+      </div>
+      {completing && <div className="col-start-2">{timeField}</div>}
+    </div>
   );
   const statusSelect = (
     <label className="flex flex-col gap-1 text-xs text-muted">
@@ -295,28 +330,28 @@ function AddSection({
           </div>
         </div>
 
-        {formOpen && (
-          <div className="flex flex-wrap items-end gap-3 rounded bg-surface/60 p-3">
-            {statusSelect}
-            {status === "COMPLETED" && completionFields}
-            <button
-              type="button"
-              onClick={() => submit(status)}
-              disabled={pending}
-              className="rounded bg-accent px-4 py-1.5 font-medium text-black disabled:opacity-60"
-            >
-              {pending ? "Saving…" : status === "COMPLETED" ? "Log completion" : "Save"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormOpen(false)}
-              className="px-2 py-1.5 text-muted hover:text-foreground"
-            >
-              Cancel
-            </button>
-            {error}
-          </div>
-        )}
+        {formOpen &&
+          formGrid(
+            <>
+              <button
+                type="button"
+                onClick={() => submit(status)}
+                disabled={pending}
+                className="rounded bg-accent px-4 py-1.5 font-medium text-black disabled:opacity-60"
+              >
+                {pending ? "Saving…" : completing ? "Log completion" : "Save"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormOpen(false)}
+                className="px-2 py-1.5 text-muted hover:text-foreground"
+              >
+                Cancel
+              </button>
+              {error}
+            </>,
+            "rounded bg-surface/60 p-3",
+          )}
 
         {completions.length > 0 && (
           <div className="flex flex-col gap-1.5">
@@ -353,10 +388,8 @@ function AddSection({
     );
   }
 
-  return (
-    <div className="flex flex-wrap items-end gap-3 rounded bg-background p-3 text-sm">
-      {statusSelect}
-      {status === "COMPLETED" && completionFields}
+  return formGrid(
+    <>
       <button
         type="button"
         onClick={() => submit(status)}
@@ -366,7 +399,8 @@ function AddSection({
         {pending ? "Adding…" : "+ Add to list"}
       </button>
       {error}
-    </div>
+    </>,
+    "rounded bg-background p-3 text-sm",
   );
 }
 
