@@ -36,7 +36,11 @@ export async function getCurrentUser() {
 }
 
 /** All profiles, oldest first. */
-export function listProfiles() {
+export async function listProfiles() {
+  // Per-request too: without this, a build would query the database while
+  // prerendering any page with the header (and fail where there's no database,
+  // like the Docker build).
+  await connection();
   return db.user.findMany({
     orderBy: { createdAt: "asc" },
     select: { id: true, username: true, color: true },
